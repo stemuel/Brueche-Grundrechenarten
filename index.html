@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brüche verbinden">
+<title>Verbindung der Grundrechenarten</title>
+<style>
+:root{
+  --bg:#f3f6fb;--card:#fff;--ink:#1d2a3a;--muted:#5d6b7e;--line:#d6deea;
+  --pri:#2f6fde;--pri2:#e7effd;--ok:#1f9d55;--okbg:#e2f6e9;--bad:#d64545;--badbg:#fdeaea;
+  --warn:#b67a00;--warnbg:#fff4d4;--acc:#e8590c;--green:#2b8a3e;--red:#d6336c;--r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+
+/* Kopf- und Fußleiste */
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--pri);color:#fff;flex:none}
+.hbtn{width:56px;height:56px;border-radius:14px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.7rem}
+.htitle{flex:1;min-width:0}
+.htitle small{display:block;opacity:.85;font-size:.95rem}
+.htitle b{display:block;font-size:1.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;gap:8px}
+.dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.done{background:#9be7b0}
+.dots i.cur{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.4)}
+footer{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+  background:#fff;border-top:1px solid var(--line);flex:none}
+.nav{min-width:170px;height:60px;border-radius:16px;border:2px solid var(--line);background:#fff;font-size:1.3rem;font-weight:600}
+.nav.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.nav.locked{background:#c9d3e2;border-color:#c9d3e2;color:#fff}
+
+/* Bühne */
+.stage{flex:1;min-height:0;display:flex}
+.content{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:22px 24px 48px}
+.inner{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.pad{width:330px;flex:none;background:#fff;border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;justify-content:flex-end}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.numpad button{height:72px;border-radius:16px;border:2px solid var(--line);background:#f8fafd;font-size:2rem;font-weight:600;box-shadow:0 3px 0 var(--line)}
+.numpad button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line);background:var(--pri2)}
+.numpad button.fn{background:#eef2f8;font-size:1.7rem}
+.check{height:80px;border-radius:18px;border:0;background:var(--ok);color:#fff;font-size:1.6rem;font-weight:700;box-shadow:0 4px 0 #157a41}
+.check:active{transform:translateY(3px);box-shadow:0 1px 0 #157a41}
+.padhint{font-size:.9rem;color:var(--muted);text-align:center;line-height:1.35}
+
+@media (orientation:portrait){
+  .stage{flex-direction:column}
+  .pad{width:auto;border-left:0;border-top:1px solid var(--line);flex-direction:row;align-items:stretch;padding:12px 16px}
+  .numpad{grid-template-columns:repeat(6,1fr);flex:1}
+  .numpad button{height:62px}
+  .check{width:170px;height:auto}
+  .padhint{display:none}
+}
+
+/* Karten & Text */
+.card{background:var(--card);border-radius:var(--r);padding:20px 22px;box-shadow:0 2px 10px rgba(30,50,90,.07);font-size:1.25rem;line-height:1.5}
+.card p{margin:.3em 0}
+.card h3{margin:0 0 .4em;font-size:1.35rem}
+.story{display:flex;gap:18px;align-items:center}
+.big-emoji{font-size:3.6rem;line-height:1}
+.muted{color:var(--muted)}
+.merke{background:#f1fbf3;border:3px solid var(--green);border-radius:var(--r);padding:18px 22px;font-size:1.3rem;line-height:1.5}
+.merke h3{margin:0 0 .3em;color:var(--green)}
+.merke .satz{color:var(--green);font-weight:700}
+.tip{background:var(--warnbg);border-radius:var(--r);padding:14px 18px;font-size:1.15rem;line-height:1.45}
+.q{font-weight:700;font-size:1.3rem}
+
+/* Brüche */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 .12em;font-size:.95em}
+.fr>span{padding:0 .18em;display:flex;justify-content:center}
+.fr>span:first-child{border-bottom:.08em solid currentColor}
+.mx{display:inline-flex;align-items:center;white-space:nowrap}
+.expr{font-size:2.1rem;font-weight:600;display:flex;align-items:center;flex-wrap:wrap;gap:.28em;line-height:1.2}
+.expr.sm{font-size:1.6rem}
+.red{color:var(--red)} .grn{color:var(--green)} .blu{color:var(--pri)}
+.ring{border:3px solid var(--red);border-radius:50%;padding:.1em .15em}
+
+/* Eingabefelder */
+.slot{min-width:1.9em;height:1.45em;border:3px dashed #9fb0c8;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:#fff;padding:0 .2em;cursor:pointer;color:var(--ink);transition:background .15s}
+.fr .slot{min-width:1.7em;height:1.3em;margin:3px 0}
+.slot.w{min-width:1.6em;height:1.6em;margin-right:.1em}
+.slot.active{border-style:solid;border-color:var(--pri);background:var(--pri2);box-shadow:0 0 0 4px rgba(47,111,222,.2)}
+.slot.ok{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.slot.bad{border-style:solid;border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.slot.lock{pointer-events:none}
+.ans{display:inline-flex;align-items:center}
+
+/* Rückmeldung */
+.fb{display:none;border-radius:var(--r);padding:16px 20px;font-size:1.2rem;line-height:1.5}
+.fb.ok,.fb.bad,.fb.info,.fb.warn{display:block}
+.fb.ok{background:var(--okbg);border:2px solid #9ad9b2}
+.fb.bad{background:var(--badbg);border:2px solid #f1b0b0}
+.fb.warn{background:var(--warnbg);border:2px solid #f0d27a}
+.fb.info{background:var(--pri2);border:2px solid #b8cdf5}
+.fb .expr{font-size:1.5rem;margin-top:8px}
+.fbtn{margin-top:12px;height:58px;padding:0 26px;border-radius:14px;border:0;background:var(--pri);color:#fff;font-size:1.25rem;font-weight:700}
+
+/* Multiple Choice */
+.mc{display:grid;gap:12px;margin-top:12px}
+.opt{min-height:70px;border-radius:16px;border:3px solid var(--line);background:#fff;font-size:1.3rem;text-align:left;padding:10px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg);opacity:.75}
+.opt:disabled{cursor:default}
+.btn{min-height:62px;padding:0 24px;border-radius:16px;border:0;background:var(--pri);color:#fff;font-size:1.25rem;font-weight:700}
+.btn.sec{background:#fff;color:var(--pri);border:3px solid var(--pri)}
+.btn:disabled{opacity:.45}
+
+/* Tabelle Einführung */
+.tab{width:100%;border-collapse:separate;border-spacing:0 10px}
+.tab td{background:#fff;padding:8px 12px;font-size:1.2rem}
+.tab td:first-child{border-radius:14px 0 0 14px;font-weight:600;white-space:nowrap}
+.tab td:last-child{border-radius:0 14px 14px 0;width:90px;text-align:center}
+.tab .expr{font-size:1.7rem}
+.chip{display:inline-block;background:var(--warnbg);color:var(--warn);font-weight:800;border-radius:999px;padding:4px 12px;font-size:1.1rem;animation:pop .4s}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* Streifen */
+.barwrap{display:flex;align-items:center;gap:14px;font-size:1.3rem}
+.barwrap svg{flex:1;max-width:640px;height:auto}
+.barlbl{width:120px;flex:none;text-align:right;font-weight:600}
+
+/* Kehrbruch-Karten */
+.flips{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.flip{width:150px;height:170px;perspective:800px;border:0;background:none;padding:0}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:2.4rem;font-weight:700;box-shadow:0 3px 12px rgba(30,50,90,.12)}
+.flip .f{background:#fff;border:3px solid var(--pri)}
+.flip .b{background:var(--okbg);border:3px solid var(--ok);transform:rotateY(180deg);color:var(--green)}
+.flip small{font-size:.85rem;font-weight:600;color:var(--muted);margin-top:6px}
+
+/* Startseite */
+.hero{background:linear-gradient(135deg,#2f6fde,#5b8ff0);color:#fff;border-radius:24px;padding:26px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:2.2rem}
+.hero p{margin:.3em 0 0;font-size:1.2rem;opacity:.95}
+.hero .btn{background:#fff;color:var(--pri);margin-left:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tile{background:#fff;border:0;border-radius:20px;padding:18px;text-align:left;box-shadow:0 2px 10px rgba(30,50,90,.08);display:flex;flex-direction:column;gap:8px;min-height:150px}
+.tile .ico{font-size:2.4rem}
+.tile small{color:var(--muted);font-weight:600}
+.tile b{font-size:1.25rem}
+.prog{height:10px;background:#e7ecf4;border-radius:99px;overflow:hidden;margin-top:auto}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.stars{color:#f5a700;font-size:1.1rem;letter-spacing:1px}
+
+/* Training */
+.trainhead{display:flex;align-items:center;justify-content:space-between;font-size:1.2rem;gap:12px;flex-wrap:wrap}
+.pdots{display:flex;gap:8px}
+.pdots i{width:28px;height:28px;border-radius:50%;background:#e1e7f0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.95rem}
+.pdots i.cur{box-shadow:0 0 0 3px var(--pri)}
+.pdots i.s{background:#ffe08a}
+.pdots i.k{background:var(--okbg)}
+.pdots i.x{background:var(--badbg)}
+.task .expr{justify-content:center;font-size:2.4rem;padding:10px 0}
+.sach{font-size:1.3rem;line-height:1.55}
+.summary{text-align:center}
+.summary .big{font-size:3rem}
+.burst{position:fixed;left:50%;top:40%;font-size:5rem;pointer-events:none;animation:burst 1.2s forwards;z-index:9}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-120%) scale(1);opacity:0}}
+
+@media (max-width:640px){
+  .expr{font-size:1.6rem}.task .expr{font-size:1.8rem}.card{font-size:1.1rem}
+  .nav{min-width:120px}.pad{padding:8px}.numpad button{height:52px;font-size:1.5rem}.check{width:110px;font-size:1.2rem}
+  .barlbl{width:70px}
+}
+
+/* ---- Ergänzungen für diesen Kurs ---- */
+:root{--pri:#7048e8;--pri2:#efeafd}
+.numpad button.fn{font-size:1.5rem}
+.slot.active{box-shadow:0 0 0 4px rgba(112,72,232,.22)}
+.hero{background:linear-gradient(135deg,#7048e8,#9775fa)}
+.term{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.22em}
+.par{font-weight:400;font-size:1.25em;line-height:1;color:#555}
+.op{display:inline-block;min-width:.9em;text-align:center}
+.opb{display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:58px;margin:0 2px;border-radius:50%;
+  border:3px dashed #9fb0c8;background:#fff;font-size:inherit;font-weight:700;padding:0;line-height:1;box-shadow:0 3px 0 var(--line)}
+.opb:active{transform:translateY(2px)}
+.opb.bad{border-style:solid;border-color:var(--bad);background:var(--badbg);animation:shake .35s}
+.opb.sel,.op.sel{border-style:solid;border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.op.sel{border:3px solid var(--pri);border-radius:50%;min-width:1.3em}
+.hlgrp{background:#fff3bf;border-radius:12px;padding:0 .12em;box-shadow:0 0 0 3px #ffe066}
+.fresh{color:var(--green);display:inline-flex;animation:pop .4s}
+.sol .fresh,.steps .fresh{animation:none}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.neben{margin-top:14px;padding:14px 16px;border-radius:16px;background:#f8f6ff;border:2px dashed #c5b5f5}
+.neben .lbl{font-size:1.05rem;color:var(--muted);font-weight:600;margin-bottom:4px}
+.ladder{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0}
+.rung{display:flex;align-items:center;gap:14px;font-size:1.35rem;font-weight:700;padding:12px 22px;border-radius:16px;width:min(100%,520px)}
+.rung span:first-child{font-size:1.9rem}
+.rung.r1{background:#fff3bf}.rung.r2{background:#d3f9d8}.rung.r3{background:#d0ebff}
+.sol{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sol .expr{font-size:1.45rem}
+.steps .expr{font-size:1.55rem}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (orientation:portrait){.vs{grid-template-columns:1fr}}
+.kid{display:flex;gap:14px;align-items:center;background:#fff;border-radius:16px;padding:12px 16px;border:2px solid var(--line)}
+.kid .big-emoji{font-size:2.8rem}
+.law{border-left:6px solid var(--pri);padding-left:14px;margin:10px 0}
+.law b{color:var(--pri)}
+@media (max-width:640px){.opb{min-width:44px;height:44px}.sol .expr{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- Hilfsfunktionen ---------- */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const R=(p,q)=>{const g=gcd(p,q)||1;return{p:p/g,q:q/g}};
+const F=(z,n,c='')=>`<span class="fr ${c}"><span>${z}</span><span>${n}</span></span>`;
+const D=o=>{ if(!o.z) return `<span>${o.w}</span>`; if(o.w) return `<span class="mx">${o.w}${F(o.z,o.n)}</span>`; return F(o.z,o.n); };
+const toR=o=>R((o.w||0)*(o.n||1)+(o.z||0),o.n||1);
+const mixedOf=r=>{ if(r.q===1) return {w:r.p}; const w=Math.floor(r.p/r.q); return {w,z:r.p-w*r.q,n:r.q}; };
+const fr=v=>v.q===1?`<span>${v.p}</span>`:F(v.p,v.q);
+const fin=v=>v.q===1||v.p<v.q?fr(v):`${F(v.p,v.q)} = ${D(mixedOf(v))}`;
+const slot=(k,c='')=>`<span class="slot ${c}" data-k="${k}"></span>`;
+const ansMixed=(p='')=>`<span class="ans">${slot(p+'w','w')}${F(slot(p+'z'),slot(p+'n'))}</span>`;
+const val=el=>el?(el.dataset.v||''):'';
+const readMixed=(root,p='')=>{const g=k=>val(root.querySelector(`.slot[data-k="${p+k}"]`));return{w:g('w'),z:g('z'),n:g('n')}};
+function markSlots(els,cls){els.forEach(e=>{if(!e)return;e.classList.remove('ok','bad','active');e.classList.add(cls);if(cls==='ok')e.classList.add('lock')})}
+const slotsOf=(root,p='')=>['w','z','n'].map(k=>root.querySelector(`.slot[data-k="${p+k}"]`)).filter(Boolean);
+
+/* Antwort beurteilen: target = {p,q} */
+function judge(a,t){
+  const {w,z,n}=a;
+  if(!w&&!z&&!n) return {s:'empty',msg:'Tippe zuerst deine Antwort ein.'};
+  if((z&&!n)||(!z&&n)) return {s:'incomplete',msg:'Fülle Zähler <b>und</b> Nenner aus – oder bei einer ganzen Zahl nur das große Feld links.'};
+  const W=+w||0,Z=+z||0,N=n?+n:1;
+  if(n&&N===0) return {s:'incomplete',msg:'Der Nenner darf nie 0 sein!'};
+  const P=W*N+Z,Q=N;
+  if(P*t.q!==Q*t.p) return {s:'wrong',P,Q};
+  if(z&&Z>0&&gcd(Z,N)>1) return {s:'unreduced',msg:'Der Wert stimmt – aber du kannst das Ergebnis noch <b>kürzen</b>!'};
+  if(w&&z&&Z>=N) return {s:'unreduced',msg:'Der Wert stimmt – aber bei einer gemischten Zahl muss der Bruch kleiner als 1 sein.'};
+  return {s:'ok'};
+}
+
+/* ---------- Terme: einlesen, ausrechnen, anzeigen ---------- */
+/* Schreibweise: 3/4 = Bruch, 1_1/2 = gemischte Zahl, * = mal, : = geteilt, + - ( ) */
+const OPS={'+':'+','-':'−','*':'·',':':':'};
+const isPunkt=o=>o==='*'||o===':';
+function tok(s){return s.match(/\d+_\d+\/\d+|\d+\/\d+|\d+|[()+\-*:]/g).map(t=>{let m;
+  if((m=t.match(/^(\d+)_(\d+)\/(\d+)$/)))return{t:'n',d:{w:+m[1],z:+m[2],n:+m[3]}};
+  if((m=t.match(/^(\d+)\/(\d+)$/)))return{t:'n',d:{z:+m[1],n:+m[2]}};
+  if(/^\d+$/.test(t))return{t:'n',d:{w:+t}};
+  if(t==='('||t===')')return{t};
+  return{t:'o',o:t};})}
+let NID=0;
+function parse(tokens,mode='prec'){
+  let i=0;const mk=(o,l,r)=>({id:++NID,op:o,l,r});
+  const prim=()=>{const t=tokens[i++];if(t.t==='('){const e=expr();i++;if(e.op)e.par=true;return e}return{v:toR(t.d),d:t.d}};
+  const term=()=>{let e=prim();while(i<tokens.length&&tokens[i].t==='o'&&(mode==='ltr'||isPunkt(tokens[i].o))){const o=tokens[i++].o;e=mk(o,e,prim())}return e};
+  const expr=()=>{let e=term();while(i<tokens.length&&tokens[i].t==='o'){const o=tokens[i++].o;e=mk(o,e,term())}return e};
+  return expr();
+}
+const P_=s=>parse(tok(s));
+function calc(o,a,b){if(!a||!b)return null;let p,q;
+  if(o==='+'){p=a.p*b.q+b.p*a.q;q=a.q*b.q}else if(o==='-'){p=a.p*b.q-b.p*a.q;q=a.q*b.q}
+  else if(o==='*'){p=a.p*b.p;q=a.q*b.q}else{if(b.p===0)return null;p=a.p*b.q;q=a.q*b.p}
+  if(q<0){p=-p;q=-q}return R(p,q)}
+const isLeaf=n=>!n.op;
+const evalT=n=>isLeaf(n)?n.v:calc(n.op,evalT(n.l),evalT(n.r));
+const valOf=s=>evalT(P_(s));
+const ltrOf=s=>evalT(parse(tok(s),'ltr'));
+const noParOf=s=>evalT(parse(tok(s).filter(t=>t.t!=='('&&t.t!==')')));
+function findId(n,id){if(isLeaf(n))return null;if(n.id===id)return n;return findId(n.l,id)||findId(n.r,id)}
+function replaceNode(root,target,nw){if(root===target)return nw;if(isLeaf(root))return root;root.l=replaceNode(root.l,target,nw);root.r=replaceNode(root.r,target,nw);return root}
+function unfresh(n){delete n.fresh;if(!isLeaf(n)){unfresh(n.l);unfresh(n.r)}}
+const hasPar=n=>!isLeaf(n)&&(n.par||hasPar(n.l)||hasPar(n.r));
+/* Welche Rechnungen sind sofort ausführbar? */
+function readyNodes(root){const out=[];(function walk(n,d){if(isLeaf(n))return;const dd=d+(n.par?1:0);
+  if(isLeaf(n.l)&&isLeaf(n.r))out.push({n,d:dd,pk:isPunkt(n.op)?1:0});walk(n.l,dd);walk(n.r,dd)})(root,0);return out}
+function allowed(root){const r=readyNodes(root);let b=null;r.forEach(x=>{if(!b||x.d>b.d||(x.d===b.d&&x.pk>b.pk))b=x});return r.filter(x=>x.d===b.d&&x.pk===b.pk).map(x=>x.n)}
+function whyNot(c,root){
+  const rd=readyNodes(root),best=rd.find(x=>x.n===allowed(root)[0]),me=rd.find(x=>x.n===c);
+  const KL='Zuerst wird gerechnet, was in der <b>Klammer</b> steht!',PS='<b>Punkt vor Strich!</b> · und : werden vor + und − gerechnet.';
+  if(me) return me.d<best.d?KL:PS;
+  const blk=[c.l,c.r].filter(x=>!isLeaf(x));
+  if(blk.some(hasPar)) return KL;
+  if(!isPunkt(c.op)&&blk.some(x=>isPunkt(x.op))) return PS;
+  return 'Bei <b>gleichrangigen</b> Rechenzeichen rechnest du <b>von links nach rechts</b>.';
+}
+function rLeaf(n){if(n.d)return D(n.d);return mxv(n.v)}
+function renderT(n,o={}){
+  if(isLeaf(n)){const h=rLeaf(n);return n.fresh?`<span class="fresh">${h}</span>`:h}
+  const opH=o.click?`<button class="opb" data-id="${n.id}">${OPS[n.op]}</button>`:`<span class="op${o.sel===n.id?' sel':''}">${OPS[n.op]}</span>`;
+  let h=`${renderT(n.l,o)}${opH}${renderT(n.r,o)}`;
+  if(n.par)h=`<span class="par">(</span>${h}<span class="par">)</span>`;
+  if(o.sel===n.id)h=`<span class="term hlgrp">${h}</span>`;
+  return h;
+}
+const T=s=>`<span class="term">${renderT(P_(s))}</span>`;
+/* Nebenrechnung für eine einzelne Rechnung */
+const isMx=v=>v.q>1&&v.p>v.q;
+const mxv=v=>isMx(v)?D(mixedOf(v)):fr(v);
+const finM=r=>isMx(r)?`${F(r.p,r.q)} = ${D(mixedOf(r))}`:fr(r);
+function detail(o,a,b){
+  const r=calc(o,a,b),op=OPS[o];let h=`${mxv(a)} ${op} ${mxv(b)}`;
+  if(o==='+'||o==='-'){
+    if(a.q===1&&b.q===1)return h+` = ${fr(r)}`;
+    const L=lcm(a.q,b.q);
+    if(isMx(a)||isMx(b)||a.q===1||b.q===1){ /* Ganze und Bruchteile getrennt */
+      const W1=Math.floor(a.p/a.q),x=(a.p-W1*a.q)*L/a.q,W2=Math.floor(b.p/b.q),y=(b.p-W2*b.q)*L/b.q;
+      const M_=(w,z)=>z===0?`<span>${w}</span>`:w===0?F(z,L):`<span class="mx">${w}${F(z,L)}</span>`;
+      if((x&&a.q!==L)||(y&&b.q!==L))h+=` = ${M_(W1,x)} ${op} ${M_(W2,y)}`;
+      let W,z;
+      if(o==='+'){W=W1+W2;z=x+y}
+      else if(x>=y){W=W1-W2;z=x-y}
+      else{h+=` = ${M_(W1-1,x+L)} ${op} ${M_(W2,y)}`;W=W1-1-W2;z=x+L-y}
+      const same=z<L&&(z===0||gcd(z,L)===1);
+      if(!same)h+=` = ${M_(W,z)}`;
+      return h+` = ${mxv(r)}`;
+    }
+    const x=a.p*L/a.q,y=b.p*L/b.q,p=o==='+'?x+y:x-y;
+    if(a.q!==b.q)h+=` = ${F(x,L)} ${op} ${F(y,L)}`;
+    h+=` = ${F(p,L)}`;if(gcd(p,L)>1||isMx(r))h+=` = ${mxv(r)}`;return h}
+  if(isMx(a)||isMx(b))h+=` = ${fr(a)} ${op} ${fr(b)}`;
+  if(o==='*'){const p=a.p*b.p,q=a.q*b.q;h+=` = ${F(a.p+' · '+b.p,a.q+' · '+b.q)}`;if(gcd(p,q)>1||q===1)h+=` = ${finM(r)}`;else h+=` = ${finM({p,q})}`;return h}
+  const k={p:b.q,q:b.p};h+=` = ${fr(a)} · ${fr(k)}`;const p=a.p*k.p,q=a.q*k.q;
+  h+=` = ${F(p,q)}`;if(gcd(p,q)>1||q===1)h+=` = ${finM(r)}`;else if(isMx(r))h+=` = ${D(mixedOf(r))}`;return h;
+}
+function calcHint(n){const a=n.l.v,b=n.r.v;
+  if(n.op==='+'||n.op==='-'){
+    if(isMx(a)||isMx(b))return 'Bei gemischten Zahlen rechnest du <b>Ganze und Brüche getrennt</b> (gleiche Nenner!). Reicht beim Subtrahieren der Bruchteil nicht, nimm 1 Ganzes dazu.';
+    return a.q===b.q?'Gleiche Nenner: Rechne nur mit den Zählern, der Nenner bleibt.':`Bringe die Brüche zuerst auf einen <b>gemeinsamen Nenner</b> (Hauptnenner ${lcm(a.q,b.q)}).`;}
+  const mx=isMx(a)||isMx(b)?' Gemischte Zahlen wandelst du dafür zuerst in unechte Brüche um.':'';
+  if(n.op==='*')return 'Multiplizieren: <b>Zähler mal Zähler, Nenner mal Nenner</b>. Eine ganze Zahl schreibst du als Bruch mit Nenner 1.'+mx;
+  return 'Dividieren: Multipliziere mit dem <b>Kehrbruch</b> des zweiten Bruchs.'+mx;}
+/* Kompletter Lösungsweg */
+function solSteps(root){
+  let cur=JSON.parse(JSON.stringify(root));const out=[{h:renderT(cur),nr:''}];
+  while(!isLeaf(cur)){const A=allowed(cur);const nr=[];
+    A.forEach(n=>{const v=calc(n.op,n.l.v,n.r.v);nr.push(detail(n.op,n.l.v,n.r.v));cur=replaceNode(cur,n,{v,fresh:true})});
+    out.push({h:renderT(cur),nr:nr.join(' ; &nbsp; ')});unfresh(cur)}
+  out[out.length-1].v=cur.v;return out;
+}
+function solHtml(s){const st=solSteps(P_(s));
+  return `<div class="sol">${st.map((x,i)=>{const last=i===st.length-1;
+    return `<div class="expr">${i?'= ':''}${last?'<b>'+x.h+'</b>':x.h}</div>${x.nr?`<div class="muted" style="font-size:1.2rem;margin-left:1.4em">NR: <span class="term">${x.nr}</span></div>`:''}`}).join('')}</div>`}
+
+/* ---------- Speicher ---------- */
+const KEY='bruchverb_v1';
+let P={done:{},stars:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.done)P=Object.assign(P,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+function burst(e='🎉'){const d=document.createElement('div');d.className='burst';d.textContent=e;document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
+
+/* ---------- Seitenbausteine ---------- */
+function mcPage(title,intro,q,opts,extra=''){
+  return {title,pad:false,
+    render(){this.order=shuffle(opts.map((_,i)=>i));return `${intro}<div class="card"><p class="q">${q}</p><div class="mc">${this.order.map(i=>`<button class="opt" data-i="${i}">${opts[i].h}</button>`).join('')}</div></div>${extra}<div id="fb" class="fb"></div>`},
+    init(root,api){root.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];
+      if(o.ok){b.classList.add('ok');root.querySelectorAll('.opt').forEach(x=>x.disabled=true);api.fb('✅ '+(o.why||'Richtig!'),'ok');api.unlock();burst('⭐')}
+      else{b.classList.add('bad');b.disabled=true;api.fb('❌ '+(o.why||'Leider nicht. Versuch es noch einmal!'),'bad')}})}
+  };
+}
+function seqPage(title,intro,items,doneMsg){
+  return {title,pad:true,
+    render(){return `${intro}<div class="card" id="seq"></div><div id="fb" class="fb"></div>`},
+    init(root,api){
+      let i=0,tries=0;const box=root.querySelector('#seq');
+      const draw=()=>{const it=items[i];tries=0;
+        box.innerHTML=`<p class="muted">Aufgabe ${i+1} von ${items.length}</p>${it.pre||''}<div class="expr">${it.q} ${ansMixed()} ${it.unit||''}</div>`;
+        api.focusFirst();api.fb('','');};
+      draw();
+      api.setCheck(()=>{
+        if(i>=items.length) return;
+        const it=items[i];const els=slotsOf(box);
+        if(box.dataset.solved){next();return}
+        const j=judge(readMixed(box),it.t);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'){api.fb('🤏 '+j.msg,'warn');return}
+        if(j.s==='ok'){markSlots(els,'ok');box.dataset.solved=1;
+          api.fb(`✅ Richtig! ${it.after||''}<br><button class="fbtn" id="nx">${i<items.length-1?'Nächste Aufgabe ›':'Fertig ✓'}</button>`,'ok');
+          root.querySelector('#nx').onclick=next;return}
+        tries++;markSlots(els,'bad');
+        api.fb('❌ Noch nicht. '+(tries>1&&it.sol?'So geht es:'+it.sol:(it.hint||'Versuch es noch einmal!')),'bad');
+      });
+      const next=()=>{delete box.dataset.solved;i++;
+        if(i<items.length){draw()}else{box.innerHTML=`<p class="q">🎉 ${doneMsg||'Super, alle Aufgaben gelöst!'}</p>`;api.fb('','');api.unlock();burst()}};
+    }
+  };
+}
+const qi=(s,hint,sol)=>({q:`${T(s)} =`,t:valOf(s),hint,sol:sol||solHtml(s)});
+/* Beispiele Schritt für Schritt aufdecken. Schritt = Zeile oder [Zeile, Nebenrechnung] */
+function revealPage(title,top,exs,bottom=''){
+  const line=x=>{const [h,nr]=Array.isArray(x)?x:[x,''];return `<div class="expr">${h}</div>${nr?`<div class="muted" style="font-size:1.05rem;margin:-2px 0 6px 1.4em">${nr}</div>`:''}`};
+  return {title,pad:false,
+    render:()=>top+exs.map((e,i)=>`<div class="card"><h3>${e.t}</h3>${e.tip?`<p class="muted">💡 ${e.tip}</p>`:''}<div class="steps" id="ex${i}"></div>
+      <button class="btn sec" data-i="${i}" style="margin-top:12px">Nächster Schritt ›</button></div>`).join('')+bottom+'<div id="fb" class="fb"></div>',
+    init(root,api){const c=exs.map(()=>1);const upd=i=>{root.querySelector('#ex'+i).innerHTML=exs[i].s.slice(0,c[i]).map(line).join('')};
+      exs.forEach((_,i)=>upd(i));
+      root.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;c[i]++;upd(i);
+        if(c[i]>=exs[i].s.length){b.disabled=true;b.textContent='✓ Fertig'}
+        if(c.every((x,k)=>x>=exs[k].s.length)){api.fb('✅ Prima, du hast alle Beispiele angeschaut!','ok');api.unlock()}})}};
+}
+
+/* Geführtes Rechnen: Rechenzeichen antippen, dann (optional) Teilrechnung eingeben */
+function guidedPage(title,intro,terms,tapOnly,doneMsg){
+  return {title,pad:!tapOnly,
+    render:()=>`${intro||''}<div class="card" id="g"></div><div id="fb" class="fb"></div>`,
+    init(root,api){
+      const box=root.querySelector('#g'),N=terms.length;let k=0,tree,phase,sel,tries,done;
+      const head=()=>`<p class="muted">Aufgabe ${k+1} von ${N}</p>`;
+      const start=()=>{tree=P_(terms[k]);phase='tap';sel=null;tries=0;done=false;draw();api.fb('','')};
+      const draw=()=>{let h=head();
+        if(phase==='tap')h+=`<p class="q">👆 Tippe auf das Rechenzeichen, das du jetzt rechnest.</p><div class="expr">${renderT(tree,{click:true})}</div>`;
+        else h+=`<p class="q">✏️ Rechne den markierten Teil aus.</p><div class="expr">${renderT(tree,{sel:sel.id})}</div>
+          <div class="neben"><div class="lbl">Nebenrechnung${sel===tree?' – kürze vollständig':''}</div><div class="expr">${rLeaf(sel.l)} ${OPS[sel.op]} ${rLeaf(sel.r)} = ${ansMixed()}</div></div>`;
+        box.innerHTML=h;unfresh(tree);
+        if(phase==='tap')box.querySelectorAll('.opb').forEach(b=>b.onclick=()=>tap(+b.dataset.id,b));else api.focusFirst()};
+      const finish=msg=>{done=true;const v=tree.v;
+        box.innerHTML=head()+`<div class="expr">${T(terms[k])}</div><div class="expr">= <b class="grn">${fin(v)}</b></div>`;
+        api.fb(`✅ ${msg||'Super!'} Das Ergebnis ist ${fin(v)}.<br><button class="fbtn" id="nx">${k<N-1?'Nächste Aufgabe ›':'Fertig ✓'}</button>`,'ok');
+        root.querySelector('#nx').onclick=next};
+      const next=()=>{k++;if(k<N)start();else{done=false;k=N;box.innerHTML=`<p class="q">🎉 ${doneMsg||'Klasse, alle Aufgaben geschafft!'}</p>`;api.fb('','');api.unlock();burst()}};
+      const tap=(id,b)=>{const node=findId(tree,id);
+        if(allowed(tree).includes(node)){
+          if(tapOnly){const v=calc(node.op,node.l.v,node.r.v);const d=`${rLeaf(node.l)} ${OPS[node.op]} ${rLeaf(node.r)} = ${mxv(v)}`;
+            tree=replaceNode(tree,node,{v,fresh:true});
+            if(isLeaf(tree))finish('Richtig gerechnet!');else{draw();api.fb(`✅ Richtig! <span class="term">${d}</span>`,'ok')}}
+          else{sel=node;phase='calc';draw();api.fb('✅ Genau! Rechne diesen Teil jetzt aus.','ok')}
+        }else{b.classList.add('bad');api.fb('❌ '+whyNot(node,tree),'bad');setTimeout(()=>b.classList.remove('bad'),700)}};
+      start();
+      api.setCheck(()=>{
+        if(k>=N)return;
+        if(done){next();return}
+        if(phase!=='calc'){api.fb('Tippe zuerst auf ein Rechenzeichen in der Aufgabe.','warn');return}
+        const v=calc(sel.op,sel.l.v,sel.r.v),last=sel===tree;
+        const j=judge(readMixed(box),v);const els=slotsOf(box);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'&&last){api.fb('🤏 '+j.msg,'warn');return}
+        if(j.s==='ok'||j.s==='unreduced'){const note=j.s==='unreduced'?` Vereinfacht: ${mxv(v)}.`:'';
+          tree=replaceNode(tree,sel,{v,fresh:true});phase='tap';sel=null;tries=0;
+          if(isLeaf(tree))finish('Perfekt!');else{draw();api.fb('✅ Richtig!'+note+' Weiter mit dem nächsten Rechenzeichen.','ok')}return}
+        tries++;markSlots(els,'bad');
+        api.fb('❌ '+(tries>1?'So geht es: <div class="expr sm">'+detail(sel.op,sel.l.v,sel.r.v)+'</div>':calcHint(sel)+' Versuch es noch einmal!'),'bad');
+      });
+    }};
+}
+
+/* ---------- KAPITEL 1: Wer hat recht? ---------- */
+const k1p1=mcPage('Wer hat recht?',
+  `<div class="card"><p>Tim und Lea rechnen dieselbe Aufgabe:</p><div class="expr" style="justify-content:center">${T('1/2 + 1/2 * 4')}</div></div>
+   <div class="vs"><div class="kid"><div class="big-emoji">👦</div><div><b>Tim</b><div class="expr sm">${T('1/2 + 1/2')} = 1</div><div class="expr sm">1 · 4 = 4</div></div></div>
+   <div class="kid"><div class="big-emoji">👧</div><div><b>Lea</b><div class="expr sm">${T('1/2 * 4')} = 2</div><div class="expr sm">${T('1/2 + 2')} = ${D({w:2,z:1,n:2})}</div></div></div></div>`,
+  'Wer hat richtig gerechnet?',
+  [{h:'Lea',ok:true,why:`Genau! Lea rechnet zuerst ${T('1/2 * 4')} – denn es gilt <b>Punkt vor Strich</b>.`},
+   {h:'Tim',why:'Nein – Tim rechnet einfach von links nach rechts. Aber · ist stärker als +.'},
+   {h:'Beide, man darf es sich aussuchen',why:'Nein – sonst gäbe es zwei verschiedene Ergebnisse! Es gibt feste Regeln.'}]);
+const k1p2={title:'Die Vorfahrtsregeln',pad:false,
+  render:()=>`<div class="merke"><h3>📌 Merke: Reihenfolge beim Rechnen</h3>
+    <div class="ladder"><div class="rung r1"><span>( )</span><span>1. Klammern zuerst</span></div>
+    <div class="rung r2"><span>· :</span><span>2. Punktrechnung vor …</span></div>
+    <div class="rung r3"><span>+ −</span><span>3. … Strichrechnung</span></div></div>
+    <p class="satz" style="text-align:center">Klammer vor Punkt vor Strich!</p>
+    <p>Stehen nur <b>gleichrangige</b> Rechenzeichen da (z. B. nur + und − oder nur · und :), rechnest du <b>von links nach rechts</b>.</p></div>
+  <div class="card"><h3>Beispiel</h3>
+    <div class="expr sm">${T('3/4 - 1/4 * 2 + 1/2')}</div><p class="muted" style="margin:2px 0">Punkt vor Strich: zuerst ${T('1/4 * 2')} = ${F(1,2)}</p>
+    <div class="expr sm">= ${T('3/4 - 1/2 + 1/2')}</div><p class="muted" style="margin:2px 0">Jetzt nur noch Strich: von links nach rechts</p>
+    <div class="expr sm">= ${T('1/4 + 1/2')}</div><div class="expr sm">= ${F(3,4)}</div></div>
+  <div class="tip">💡 Das Zeichen „:“ ist eine Punktrechnung, auch wenn es aus zwei Punkten besteht – genau wie „·“.</div>
+  <div id="fb" class="fb"></div>`,
+  init(root,api){api.unlock()}};
+const k1p3=guidedPage('Was kommt zuerst? (ganze Zahlen)',
+  `<div class="card muted" style="font-size:1.1rem">Tippe immer auf das Rechenzeichen, das als Nächstes dran ist. Die Rechnung erledigt diesmal der Computer für dich.</div>`,
+  ['12 - 3 * 2','20 : 4 + 6','2 + 3 * 4 - 5','(8 - 2) * 3','30 - (4 + 6) : 2','18 : 3 * 2'],true,'Super! Du kennst die Reihenfolge.');
+const k1p4=guidedPage('Was kommt zuerst? (Brüche)',
+  `<div class="card muted" style="font-size:1.1rem">Bei Brüchen gelten genau dieselben Regeln!</div>`,
+  ['1/2 + 1/4 * 2','3/4 - 1/2 : 2','(1/3 + 1/6) * 4','2/3 * 3/4 + 1/2 : 2','5 - 1/2 * 3 + 1/4'],true,'Klasse! Die Regeln gelten auch für Brüche.');
+
+/* ---------- KAPITEL 2: Schritt für Schritt ---------- */
+const k2p1=revealPage('So schreibst du es auf',
+  `<div class="card"><p>Rechne <b>Schritt für Schritt</b> und schreibe die Zeilen mit „=“ untereinander. Was noch nicht dran ist, schreibst du <b>unverändert ab</b>. Schwierige Teilrechnungen machst du als <b>Nebenrechnung (NR)</b>.</p></div>`,
+  [{t:'Beispiel',tip:'Tippe auf „Nächster Schritt“.',s:[
+    T('2_1/2 - 3/4 * 2 + 1/4'),
+    [`= ${T('2_1/2 - 1_1/2 + 1/4')}`,`NR: Punkt vor Strich: ${T('3/4 * 2')} = ${F(6,4)} = ${F(3,2)} = ${D({w:1,z:1,n:2})}`],
+    [`= ${T('1 + 1/4')}`,`Von links nach rechts: ${T('2_1/2 - 1_1/2')} = 1 &nbsp;(Ganze minus Ganze, Brüche minus Brüche)`],
+    `= <b>${D({w:1,z:1,n:4})}</b>`]}],
+  `<div class="tip">💡 Kürze Zwischenergebnisse, so oft es geht – dann bleiben die Zahlen klein.<br>💡 Beim <b>Addieren und Subtrahieren</b> musst du gemischte Zahlen <b>nicht</b> umwandeln: Rechne Ganze und Brüche getrennt, z. B. ${T('2_1/2 + 1_1/4')} = ${T('2_2/4 + 1_1/4')} = ${D({w:3,z:3,n:4})}. Nur beim <b>Multiplizieren und Dividieren</b> wandelst du in unechte Brüche um.</div>`);
+const k2p2=guidedPage('Punkt vor Strich',
+  `<div class="card muted" style="font-size:1.1rem">Jetzt rechnest du selbst: Tippe auf das richtige Rechenzeichen und gib dann das Ergebnis der Teilrechnung ein.</div>`,
+  ['1/3 + 1/2 * 2/3','5/6 - 1/4 : 3','3/4 * 2/9 + 2/3 : 4'],false,'Toll! Punkt vor Strich klappt.');
+const k2p3=guidedPage('Mit Klammern',
+  `<div class="card muted" style="font-size:1.1rem">Was in der Klammer steht, ist zuerst dran.</div>`,
+  ['(1/2 + 1/3) * 6','3/4 : (1/2 - 1/8)','(2 - 3/4) * (1/5 + 3/5)'],false,'Prima! Klammern zuerst – das sitzt.');
+
+/* ---------- KAPITEL 3: Klammern & Fachbegriffe ---------- */
+const k3p1={title:'Klammern ändern alles',pad:true,
+  render:()=>`<div class="card"><p>Die beiden Aufgaben sehen fast gleich aus. Rechne beide aus!</p></div>
+   <div class="vs"><div class="card"><h3>ohne Klammer</h3><div class="expr">${T('1/2 + 1/2 * 4')} =</div><div class="expr" style="margin-top:8px">${ansMixed('a')}</div></div>
+   <div class="card"><h3>mit Klammer</h3><div class="expr">${T('(1/2 + 1/2) * 4')} =</div><div class="expr" style="margin-top:8px">${ansMixed('b')}</div></div></div>
+   <div id="fb" class="fb"></div>`,
+  init(root,api){api.focusFirst();
+    api.setCheck(()=>{const ja=judge(readMixed(root,'a'),valOf('1/2 + 1/2 * 4')),jb=judge(readMixed(root,'b'),valOf('(1/2 + 1/2) * 4'));
+      for(const j of [ja,jb]){if(j.s==='empty'||j.s==='incomplete'){api.fb('Rechne beide Aufgaben aus. '+(j.msg||''),'warn');return}}
+      if(ja.s==='ok')markSlots(slotsOf(root,'a'),'ok');else if(ja.s==='wrong')markSlots(slotsOf(root,'a'),'bad');
+      if(jb.s==='ok')markSlots(slotsOf(root,'b'),'ok');else if(jb.s==='wrong')markSlots(slotsOf(root,'b'),'bad');
+      if(ja.s==='ok'&&jb.s==='ok'){api.fb(`✅ Richtig! Ohne Klammer kommt ${D({w:2,z:1,n:2})} heraus, mit Klammer 4. <b>Klammern verändern die Reihenfolge – und damit oft das Ergebnis.</b>`,'ok');api.unlock();burst()}
+      else if(ja.s==='unreduced'||jb.s==='unreduced')api.fb('🤏 '+(ja.msg||jb.msg),'warn');
+      else api.fb('❌ '+(ja.s!=='ok'?'Links: Punkt vor Strich! Zuerst ½ · 4.':'Rechts: Zuerst die Klammer ½ + ½.'),'bad');});
+  }};
+const k3p2=seqPage('Klammer oder nicht?','',
+  [qi('(3/4 - 1/2) * 8','Zuerst die Klammer: ¾ − ½ = ¼.'),qi('6 : (1/2 + 1/4)','Zuerst die Klammer: ½ + ¼ = ¾.'),
+   qi('6 : 1/2 + 1/4','Keine Klammer: Punkt vor Strich! Zuerst 6 : ½.'),qi('(1/3 + 2/3) : 1/4','Zuerst die Klammer!')],
+  'Super! Du achtest auf die Klammern.');
+const k3p3=mcPage('Klammern setzen','',
+  `Wo müssen die Klammern stehen, damit das Ergebnis <b>1</b> ist?`,
+  [{h:T('(3/4 - 1/4) * 2'),ok:true,why:`Richtig! ${T('(3/4 - 1/4) * 2')} = ${T('1/2 * 2')} = 1`},
+   {h:T('3/4 - (1/4 * 2)'),why:`Nein – diese Klammer ändert nichts, Punkt vor Strich gilt sowieso. Ergebnis: ${F(1,4)}`},
+   {h:T('3/4 - 1/4 * 2'),why:`Nein – ohne Klammer rechnest du zuerst ${T('1/4 * 2')}. Ergebnis: ${F(1,4)}`}]);
+const BEGR=`<div class="merke"><h3>📌 Fachbegriffe</h3>
+  <p><b>Summe</b>: Ergebnis von + &nbsp;·&nbsp; <b>Differenz</b>: Ergebnis von − &nbsp;·&nbsp; <b>Produkt</b>: Ergebnis von · &nbsp;·&nbsp; <b>Quotient</b>: Ergebnis von :</p>
+  <p class="muted" style="font-size:1.1rem">Wird mit einer Summe oder Differenz weitergerechnet, braucht sie eine <b>Klammer</b>.</p></div>`;
+const k3p4=mcPage('Vom Text zum Term',BEGR,
+  `„Multipliziere die <b>Summe</b> aus ${F(1,3)} und ${F(1,2)} mit 6.“ Welcher Term passt?`,
+  [{h:T('(1/3 + 1/2) * 6'),ok:true,why:`Genau! Die Summe kommt in die Klammer: ${T('(1/3 + 1/2) * 6')} = ${T('5/6 * 6')} = 5`},
+   {h:T('1/3 + 1/2 * 6'),why:'Nein – hier würde nur ½ mit 6 multipliziert, nicht die ganze Summe.'},
+   {h:T('1/3 * 1/2 + 6'),why:'Nein – das ist ein Produkt plus 6.'},
+   {h:T('(1/3 + 1/2) : 6'),why:'Fast – aber „multipliziere“ heißt mal, nicht geteilt.'}]);
+const k3p5=mcPage('Noch ein Term',BEGR,
+  `„Dividiere die <b>Differenz</b> von 2 und ${F(1,2)} durch ${F(3,4)}.“ Welcher Term passt?`,
+  [{h:T('(2 - 1/2) : 3/4'),ok:true,why:`Richtig! ${T('(2 - 1/2) : 3/4')} = ${T('3/2 * 4/3')} = 2`},
+   {h:T('2 - 1/2 : 3/4'),why:'Nein – ohne Klammer würdest du nur ½ durch ¾ teilen.'},
+   {h:T('3/4 : (2 - 1/2)'),why:'Nein – hier wird ¾ geteilt. Geteilt werden soll aber die Differenz.'},
+   {h:T('(2 - 1/2) * 3/4'),why:'Nein – „dividiere“ heißt geteilt.'}]);
+
+/* ---------- KAPITEL 4: Rechenvorteile ---------- */
+const k4p1=revealPage('Geschickt rechnen',
+  `<div class="merke"><h3>📌 Rechengesetze für + und ·</h3>
+   <div class="law"><b>Vertauschungsgesetz:</b> Du darfst Summanden bzw. Faktoren vertauschen.<br><span class="muted">a + b = b + a &nbsp;&nbsp; a · b = b · a</span></div>
+   <div class="law"><b>Verbindungsgesetz:</b> Du darfst Klammern beliebig setzen.<br><span class="muted">(a + b) + c = a + (b + c) &nbsp;&nbsp; (a · b) · c = a · (b · c)</span></div>
+   <p class="muted" style="font-size:1.1rem">⚠️ Für − und : gelten diese Gesetze <b>nicht</b>!</p></div>`,
+  [{t:'Ergänzen zu einem Ganzen',tip:'Suche Brüche, die zusammen 1 ergeben.',s:[T('3/8 + 4/5 + 5/8'),[`= ${T('3/8 + 5/8 + 4/5')}`,'vertauschen'],[`= ${T('1 + 4/5')}`,`${T('3/8 + 5/8')} = ${F(8,8)} = 1`],`= <b>${D({w:1,z:4,n:5})}</b>`]},
+   {t:'Bruch mal Kehrbruch',tip:'Ein Bruch mal sein Kehrbruch ergibt 1.',s:[T('5/7 * 9 * 7/5'),[`= ${T('5/7 * 7/5 * 9')}`,'vertauschen'],[`= ${T('1 * 9')}`,`${T('5/7 * 7/5')} = 1`],'= <b>9</b>']}]);
+const k4p2=seqPage('Vorteilhaft rechnen I',
+  `<div class="card muted" style="font-size:1.1rem">Rechne geschickt! Suche zuerst passende Partner.</div>`,
+  [{q:`${T('3/8 + 2/7 + 5/8')} =`,t:valOf('3/8 + 2/7 + 5/8'),hint:'Welche zwei Brüche ergeben zusammen 1?',sol:`<div class="expr sm">${T('3/8 + 5/8 + 2/7')} = ${T('1 + 2/7')} = ${D({w:1,z:2,n:7})}</div>`},
+   {q:`${T('4/5 * 7 * 5/4')} =`,t:valOf('4/5 * 7 * 5/4'),hint:'⅘ und 5/4 sind Kehrbrüche voneinander!',sol:`<div class="expr sm">${T('4/5 * 5/4 * 7')} = ${T('1 * 7')} = 7</div>`},
+   {q:`${T('2/9 + 4_1/2 + 7/9')} =`,t:valOf('2/9 + 4_1/2 + 7/9'),hint:'Fasse die Neuntel zusammen.',sol:`<div class="expr sm">${T('2/9 + 7/9 + 4_1/2')} = ${T('1 + 4_1/2')} = ${D({w:5,z:1,n:2})}</div>`},
+   {q:`${T('1/4 * 13 * 8')} =`,t:valOf('1/4 * 13 * 8'),hint:'Rechne zuerst ¼ · 8.',sol:`<div class="expr sm">${T('1/4 * 8 * 13')} = ${T('2 * 13')} = 26</div>`},
+   {q:`${T('5/6 + 3/4 + 1/6 + 1/4')} =`,t:valOf('5/6 + 3/4 + 1/6 + 1/4'),hint:'Suche zwei Paare, die jeweils 1 ergeben.',sol:`<div class="expr sm">${T('(5/6 + 1/6) + (3/4 + 1/4)')} = ${T('1 + 1')} = 2</div>`}],
+  'Geschickt gerechnet!');
+const k4p3=revealPage('Das Verteilungsgesetz',
+  `<div class="merke"><h3>📌 Verteilungsgesetz</h3>
+   <div class="expr sm" style="justify-content:center">a · c + b · c = (a + b) · c</div>
+   <div class="expr sm" style="justify-content:center">c · (a + b) = c · a + c · b</div>
+   <p class="muted" style="font-size:1.1rem">Das gilt genauso mit − statt +. Du kannst es in <b>beide Richtungen</b> benutzen: <b>ausklammern</b> oder <b>ausmultiplizieren</b>.</p></div>`,
+  [{t:'Ausklammern',tip:'Beide Produkte haben den Faktor 5/9.',s:[T('3/7 * 5/9 + 4/7 * 5/9'),[`= ${T('(3/7 + 4/7) * 5/9')}`,'5/9 ausklammern'],`= ${T('1 * 5/9')}`,`= <b>${F(5,9)}</b>`]},
+   {t:'Ausmultiplizieren',tip:'12 lässt sich gut durch 4 und durch 6 teilen.',s:[T('12 * (3/4 + 5/6)'),[`= ${T('12 * 3/4 + 12 * 5/6')}`,'jeden Summanden mit 12 multiplizieren'],`= ${T('9 + 10')}`,'= <b>19</b>']}]);
+const k4p4=seqPage('Vorteilhaft rechnen II',
+  `<div class="card muted" style="font-size:1.1rem">Benutze das Verteilungsgesetz: ausklammern oder ausmultiplizieren.</div>`,
+  [{q:`${T('2/3 * 11/4 - 2/3 * 3/4')} =`,t:valOf('2/3 * 11/4 - 2/3 * 3/4'),hint:'Klammere ⅔ aus!',sol:`<div class="expr sm">${T('2/3 * (11/4 - 3/4)')} = ${T('2/3 * 2')} = ${F(4,3)} = ${D({w:1,z:1,n:3})}</div>`},
+   {q:`${T('6 * (1_1/2 - 1/3)')} =`,t:valOf('6 * (1_1/2 - 1/3)'),hint:'Multipliziere beide Zahlen in der Klammer mit 6.',sol:`<div class="expr sm">${T('6 * 3/2 - 6 * 1/3')} = ${T('9 - 2')} = 7</div>`},
+   {q:`${T('5/8 * 7 + 5/8 * 1')} =`,t:valOf('5/8 * 7 + 5/8 * 1'),hint:'Klammere ⅝ aus!',sol:`<div class="expr sm">${T('5/8 * (7 + 1)')} = ${T('5/8 * 8')} = 5</div>`},
+   {q:`${T('24 * (5/6 - 3/8)')} =`,t:valOf('24 * (5/6 - 3/8)'),hint:'Multipliziere aus: 24 · ⅚ und 24 · ⅜.',sol:`<div class="expr sm">${T('24 * 5/6 - 24 * 3/8')} = ${T('20 - 9')} = 11</div>`},
+   {q:`${T('4/9 * 5/7 + 5/9 * 5/7')} =`,t:valOf('4/9 * 5/7 + 5/9 * 5/7'),hint:'Klammere 5/7 aus!',sol:`<div class="expr sm">${T('(4/9 + 5/9) * 5/7')} = ${T('1 * 5/7')} = ${F(5,7)}</div>`}],
+  'Spitze! Mit Rechengesetzen wird es oft viel leichter.');
+const k4p5=mcPage('Welches Gesetz?','',
+  `Welches Rechengesetz wurde hier benutzt?<div class="expr sm" style="margin-top:8px">${T('12 * (3/4 + 5/6)')} = ${T('12 * 3/4 + 12 * 5/6')}</div>`,
+  [{h:'Verteilungsgesetz',ok:true,why:'Richtig! Die 12 wird auf beide Summanden „verteilt“.'},
+   {h:'Vertauschungsgesetz',why:'Nein – hier wurde nichts vertauscht.'},
+   {h:'Verbindungsgesetz',why:'Nein – beim Verbindungsgesetz werden nur Klammern verschoben, z. B. (a + b) + c = a + (b + c).'}]);
+
+/* ---------- KAPITEL 5: Sachaufgaben ---------- */
+const SACH=[
+  {t:`Oma Rosi hat <b>2 kg</b> Mehl. Sie backt <b>3</b> Kuchen und braucht für jeden <b>${F(1,2)} kg</b> Mehl. Wie viel Mehl bleibt übrig?`,u:'kg',
+   o:[{s:'2 - 3 * 1/2',ok:true},{s:'(2 - 3) * 1/2',why:'2 − 3 geht nicht. Für 3 Kuchen braucht sie 3 · ½ kg.'},{s:'2 - 1/2 : 3',why:'Sie braucht 3-mal ½ kg – also mal, nicht geteilt.'}]},
+  {t:`In einem Wassertank sind <b>12 l</b> Wasser. An <b>4</b> Tagen werden jeweils <b>1${F(1,2)} l</b> entnommen. Wie viel Wasser ist danach noch im Tank?`,u:'l',
+   o:[{s:'12 - 4 * 1_1/2',ok:true},{s:'(12 - 4) * 1_1/2',why:'Abgezogen werden nicht 4 Liter, sondern 4 · 1½ l.'},{s:'12 - 1_1/2 : 4',why:'Es wird 4-mal 1½ l entnommen – also mal, nicht geteilt.'}]},
+  {t:`Paul joggt am Montag <b>${F(3,4)} km</b> und am Dienstag <b>1${F(1,4)} km</b>. Am Mittwoch läuft er doppelt so weit wie an beiden Tagen zusammen. Wie weit läuft er am Mittwoch?`,u:'km',
+   o:[{s:'(3/4 + 1_1/4) * 2',ok:true},{s:'3/4 + 1_1/4 * 2',why:'Ohne Klammer würdest du nur die Strecke vom Dienstag verdoppeln.'},{s:'(3/4 + 1_1/4) : 2',why:'„Doppelt so weit“ heißt mal 2.'}]},
+  {t:`Von einer Pizza isst Ben <b>${F(1,4)}</b> und Lea <b>${F(1,3)}</b>. Den Rest teilen sich <b>5</b> Kinder gerecht. Welchen Teil der ganzen Pizza bekommt jedes Kind?`,u:'der Pizza',
+   o:[{s:'(1 - 1/4 - 1/3) : 5',ok:true},{s:'1 - 1/4 - 1/3 : 5',why:'Ohne Klammer würdest du nur Leas Stück durch 5 teilen.'},{s:'(1/4 + 1/3) : 5',why:'Verteilt wird der Rest – nicht das, was Ben und Lea gegessen haben.'}]},
+  {t:`Ein Geschenkband ist <b>6 m</b> lang. Davon werden <b>4</b> Stücke zu je <b>${F(3,4)} m</b> abgeschnitten. Der Rest wird in <b>2</b> gleich lange Teile geschnitten. Wie lang ist ein Teil?`,u:'m',
+   o:[{s:'(6 - 4 * 3/4) : 2',ok:true},{s:'6 - 4 * 3/4 : 2',why:'Ohne Klammer würdest du nur die abgeschnittenen Stücke halbieren, nicht den Rest.'},{s:'(6 - 4) * 3/4 : 2',why:'Abgeschnitten werden 4 · ¾ m, nicht 4 m.'}]},
+  {t:`Für einen Pudding für <b>4</b> Personen braucht man <b>${F(3,4)} l</b> Milch. Wie viel Milch braucht man für <b>6</b> Personen?`,u:'l',
+   o:[{s:'3/4 : 4 * 6',ok:true},{s:'3/4 * 4 : 6',why:'Rechne zuerst, wie viel Milch man für 1 Person braucht: ¾ l : 4.'},{s:'3/4 + 6 - 4',why:'Es kommen nicht 2 Liter dazu, sondern 2 Personen.'}]},
+  {t:`Ein Gärtner hat <b>10 kg</b> Rasensamen. Er sät <b>2</b> Flächen mit je <b>2${F(3,4)} kg</b> und eine Fläche mit <b>3${F(1,2)} kg</b> ein. Wie viel Samen bleibt übrig?`,u:'kg',
+   o:[{s:'10 - 2 * 2_3/4 - 3_1/2',ok:true},{s:'(10 - 2) * 2_3/4 - 3_1/2',why:'Abgezogen werden 2 · 2¾ kg, nicht 2 kg.'},{s:'10 - 2_3/4 - 3_1/2',why:'Es sind 2 Flächen mit je 2¾ kg.'}]},
+  {t:`Auf einer Party gibt es <b>5 l</b> Saft. Jedes der <b>8</b> Kinder trinkt <b>${F(2,5)} l</b>. Der Rest wird gleichmäßig auf <b>3</b> Flaschen verteilt. Wie viel ist in jeder Flasche?`,u:'l',
+   o:[{s:'(5 - 8 * 2/5) : 3',ok:true},{s:'5 - 8 * 2/5 : 3',why:'Ohne Klammer würdest du nicht den Rest verteilen.'},{s:'(5 - 8) * 2/5 : 3',why:'5 − 8 geht nicht. Die Kinder trinken zusammen 8 · ⅖ l.'}]}
+];
+SACH.forEach(x=>{x.s=x.o.find(o=>o.ok).s;x.v=valOf(x.s)});
+function sachPage(title,idx){
+  const tasks=idx.map(i=>SACH[i]);
+  return {title,pad:true,
+    render:()=>`<div class="card muted" style="font-size:1.1rem">Lies genau! Wähle zuerst den passenden Term, dann rechne ihn aus. Rechne ruhig im Heft mit.</div><div class="card" id="sb"></div><div id="fb" class="fb"></div>`,
+    init(root,api){const box=root.querySelector('#sb');let i=0,phase,tries,done;
+      const draw=()=>{const t=tasks[i];phase='mc';tries=0;done=false;
+        box.innerHTML=`<p class="muted">Aufgabe ${i+1} von ${tasks.length}</p><p class="sach">${t.t}</p><p class="q">Welcher Term passt?</p>
+          <div class="mc">${shuffle(t.o.map((_,k)=>k)).map(k=>`<button class="opt" data-k="${k}"><span class="expr sm">${T(t.o[k].s)}</span></button>`).join('')}</div><div id="calc"></div>`;
+        api.fb('','');setActive(null);
+        box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=t.o[+b.dataset.k];
+          if(o.ok){b.classList.add('ok');box.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x!==b)x.style.display='none'});phase='calc';
+            box.querySelector('#calc').innerHTML=`<p class="q" style="margin-top:14px">Rechne aus:</p><div class="expr">${T(t.s)} = ${ansMixed()} <span style="font-size:.6em">${t.u}</span></div>`;
+            api.fb('✅ Genau, dieser Term passt! Jetzt rechne ihn aus.','ok');api.focusFirst()}
+          else{b.classList.add('bad');b.disabled=true;api.fb('❌ '+o.why,'bad')}})};
+      const next=()=>{i++;if(i<tasks.length)draw();else{done=false;box.innerHTML='<p class="q">🎉 Super! Du kannst Sachaufgaben mit Termen lösen.</p>';api.fb('','');api.unlock();burst()}};
+      draw();
+      api.setCheck(()=>{if(i>=tasks.length)return;if(done){next();return}
+        if(phase!=='calc'){api.fb('Wähle zuerst den passenden Term aus.','warn');return}
+        const t=tasks[i],j=judge(readMixed(box),t.v),els=slotsOf(box);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'){api.fb('🤏 '+j.msg,'warn');return}
+        const nx=`<br><button class="fbtn" id="nx">${i<tasks.length-1?'Nächste Aufgabe ›':'Fertig ✓'}</button>`;
+        if(j.s==='ok'){markSlots(els,'ok');done=true;api.fb(`✅ Richtig! Das Ergebnis ist ${fin(t.v)} ${t.u}.${nx}`,'ok');root.querySelector('#nx').onclick=next;return}
+        tries++;markSlots(els,'bad');
+        if(tries<2){api.fb('❌ Noch nicht. Denk an: Klammer vor Punkt vor Strich!','bad');return}
+        done=true;api.fb('❌ So wird gerechnet:'+solHtml(t.s)+nx,'bad');root.querySelector('#nx').onclick=next});
+    }};
+}
+const k5p1=sachPage('Sachaufgaben I',[0,2,3]);
+const k5p2=sachPage('Sachaufgaben II',[4,5,6]);
+
+/* ---------- KAPITEL 6: Training ---------- */
+const DEN=[2,3,4,5,6,8,10,12];
+const rf=()=>{const n=pick(DEN);let z;do{z=rnd(1,n-1)}while(gcd(z,n)!==1);return `${z}/${n}`};
+const rm=()=>{const n=pick([2,3,4,5,6,8]);let z;do{z=rnd(1,n-1)}while(gcd(z,n)!==1);return `${rnd(1,3)}_${z}/${n}`};
+function fill(tpl){return tpl.split(' ').map(x=>x==='A'?rf():x==='W'?''+rnd(2,6):x==='M'?rm():x).join(' ')}
+function okTerm(s,maxQ,need){
+  let bad=false,mq=1,mp=1;
+  (function ev(n){if(isLeaf(n))return n.v;const v=calc(n.op,ev(n.l),ev(n.r));if(!v||v.p<=0){bad=true;return{p:1,q:1}}mq=Math.max(mq,v.q);mp=Math.max(mp,v.p);return v})(P_(s));
+  if(bad||mq>maxQ||mp>150)return null;
+  const v=valOf(s);if(v.q>24||v.p/v.q>40)return null;
+  const eq=(a,b)=>a&&b&&a.p===b.p&&a.q===b.q;
+  if(need==='ltr'&&eq(ltrOf(s),v))return null;
+  if(need==='par'&&eq(noParOf(s),v))return null;
+  return v;
+}
+function genFrom(tpls,maxQ,need){for(let k=0;k<3000;k++){const s=fill(pick(tpls));const v=okTerm(s,maxQ,need);if(v)return{s,v}}return{s:'1/2 + 1/4 * 2',v:valOf('1/2 + 1/4 * 2')}}
+const G1=()=>genFrom(['A + A * A','A - A * A','A * A + A','A * A - A','A + A : A','A : A - A','A + A * W','A + W * A','W - A * A','A - A : W','A * W + A'],36,'ltr');
+const G2=()=>genFrom(['( A + A ) * A','( A - A ) * W','A * ( A + A )','( A + A ) : A','A : ( A + A )','W * ( A - A )','( W - A ) : A','( A + A ) * ( A - A )'],36,'par');
+const G3=()=>genFrom(['A + A * A - A','A * A + A * A','A : A - A * A','( A + A ) * A - A','A - ( A - A ) * W','A * ( A + A ) : A','W - A * A + A : A','A * W - A : A'],48,'ltr');
+const G4=()=>genFrom(['M + A * A','M - A * W','( M - A ) * A','M : A - A','M * A + A','( M + A ) : M','W - M * A','M - A : A'],48,'');
+function hintFor(t,j){
+  if(j&&j.P!=null){const w=R(j.P,j.Q),eq=v=>v&&v.p*w.q===v.q*w.p;
+    if(/[*:]/.test(t.s)&&eq(ltrOf(t.s)))return 'Du hast einfach von links nach rechts gerechnet. Denk an <b>Punkt vor Strich</b>!';
+    if(t.s.includes('(')&&eq(noParOf(t.s)))return 'Du hast die <b>Klammer</b> nicht beachtet. Was in der Klammer steht, kommt zuerst!';}
+  return 'Gehe Schritt für Schritt vor: <b>Klammer vor Punkt vor Strich</b>. Kürze Zwischenergebnisse!';
+}
+function trainPage(id,title,desc,gen,N,sach){
+  return {title,pad:true,train:id,N,
+    render:()=>`<div class="card muted" style="font-size:1.1rem">${desc}</div>
+      <div class="trainhead"><span id="tn"></span><div class="pdots">${Array.from({length:N},(_,i)=>`<i data-d="${i}">${i+1}</i>`).join('')}</div></div>
+      <div class="card task" id="task"></div><div id="fb" class="fb"></div>`,
+    init(root,api){
+      let tasks,i,tries,stars,solved;
+      const box=root.querySelector('#task'),dots=[...root.querySelectorAll('.pdots i')];
+      const start=()=>{tasks=sach?shuffle(SACH).slice(0,N):Array.from({length:N},gen);i=0;stars=0;dots.forEach(d=>d.className='');draw()};
+      const draw=()=>{const t=tasks[i];tries=0;solved=false;
+        root.querySelector('#tn').innerHTML=`Aufgabe <b>${i+1}</b> von ${N}`;dots.forEach((d,k)=>d.classList.toggle('cur',k===i));
+        box.innerHTML=sach?`<p class="sach">${t.t}</p><div class="expr">Antwort: ${ansMixed()} <span style="font-size:.6em">${t.u}</span></div>`
+          :`<div class="expr">${T(t.s)} = ${ansMixed()}</div>`;
+        api.fb('','');api.focusFirst()};
+      const next=()=>{i++;if(i<N)draw();else finish()};
+      const finish=()=>{P.stars[id]=Math.max(P.stars[id]||0,stars);save();dots.forEach(d=>d.classList.remove('cur'));
+        root.querySelector('#tn').innerHTML='Geschafft!';
+        box.innerHTML=`<div class="summary"><div class="big">${stars>=N-1?'🏆':stars>=N/2?'🥈':'💪'}</div>
+          <p class="q">${stars} von ${N} Aufgaben beim ersten Versuch richtig!</p><p class="stars" style="font-size:2rem">${'★'.repeat(stars)}${'☆'.repeat(N-stars)}</p>
+          <p class="muted">${stars>=N-1?'Hervorragend!':stars>=N/2?'Gut gemacht! Mit etwas Übung schaffst du alle.':'Übe am besten noch eine Runde.'}</p>
+          <button class="btn sec" id="again">🔄 Neue Runde</button></div>`;
+        root.querySelector('#again').onclick=start;api.fb('','');api.unlock();burst(stars>=N-1?'🏆':'🎉')};
+      start();
+      api.setCheck(()=>{if(i>=N)return;const t=tasks[i];
+        if(solved){next();return}
+        const j=judge(readMixed(box),t.v);const els=slotsOf(box);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'){api.fb('🤏 '+j.msg,'warn');return}
+        const nxt=`<br><button class="fbtn" id="nx">${i<N-1?'Nächste Aufgabe ›':'Auswertung ›'}</button>`;
+        const way=(sach?`<div class="expr sm" style="margin-top:6px">Term: ${T(t.s)}</div>`:'')+solHtml(t.s);
+        if(j.s==='ok'){markSlots(els,'ok');solved=true;
+          if(tries===0){stars++;dots[i].classList.add('s')}else dots[i].classList.add('k');
+          api.fb(`✅ ${tries===0?'Richtig! ⭐':'Jetzt stimmt es!'}${way}${nxt}`,'ok');root.querySelector('#nx').onclick=next;return}
+        tries++;markSlots(els,'bad');
+        if(tries===1){api.fb('❌ Leider falsch. '+(sach?'Stelle im Heft zuerst einen Term auf. Denk an Klammern!':hintFor(t,j))+' Versuch es noch einmal!','bad');return}
+        solved=true;dots[i].classList.add('x');
+        api.fb(`❌ Leider wieder falsch. So wird es gerechnet:${way}${nxt}`,'bad');root.querySelector('#nx').onclick=next;
+      });
+    }};
+}
+const TR=[
+  trainPage('s1','Stufe 1: Punkt vor Strich','Rechne in der richtigen Reihenfolge. Kürze das Ergebnis vollständig.',G1,6),
+  trainPage('s2','Stufe 2: Klammern','Achte auf die Klammern!',G2,6),
+  trainPage('s3','Stufe 3: Lange Terme','Vier Zahlen, drei Rechenzeichen – Schritt für Schritt! Rechne ruhig im Heft mit.',G3,6),
+  trainPage('s4','Stufe 4: Gemischte Zahlen','Bei + und − rechnest du Ganze und Brüche getrennt. Nur bei · und : wandelst du gemischte Zahlen in unechte Brüche um.',G4,6),
+  trainPage('s5','Stufe 5: Sachaufgaben','Stelle im Heft einen Term auf und rechne ihn aus.',null,5,true)];
+
+/* ---------- Kapitel ---------- */
+const CH=[
+  {t:'Wer hat recht?',ico:'🚦',d:'Klammer vor Punkt vor Strich',pages:[k1p1,k1p2,k1p3,k1p4]},
+  {t:'Schritt für Schritt',ico:'🪜',d:'Terme sauber ausrechnen',pages:[k2p1,k2p2,k2p3]},
+  {t:'Klammern & Terme',ico:'🔍',d:'Klammern setzen, Texte übersetzen',pages:[k3p1,k3p2,k3p3,k3p4,k3p5]},
+  {t:'Geschickt rechnen',ico:'💡',d:'Rechengesetze als Rechenvorteil',pages:[k4p1,k4p2,k4p3,k4p4,k4p5]},
+  {t:'Sachaufgaben',ico:'📖',d:'Vom Text zum Term zur Lösung',pages:[k5p1,k5p2]},
+  {t:'Training',ico:'🏋️',d:'5 Stufen – sammle Sterne!',pages:TR}];
+const totalStars=TR.reduce((s,p)=>s+p.N,0);
+
+/* ---------- Steuerung ---------- */
+const app=document.getElementById('app');
+const S={ci:0,pi:0,active:null,check:null,unlocked:false};
+function setActive(el){document.querySelectorAll('.slot.active').forEach(e=>e.classList.remove('active'));S.active=el;if(el)el.classList.add('active')}
+function freeSlots(){return [...document.querySelectorAll('#content .slot:not(.lock)')]}
+function focusFirst(){const f=freeSlots();setActive(f.find(e=>!val(e))||f[0]||null)}
+function focusNext(){const f=freeSlots();if(!f.length)return;const k=f.indexOf(S.active);setActive(f[(k+1)%f.length])}
+function key(d){
+  if(d==='tab'){focusNext();return}
+  if(d==='ok'){S.check&&S.check();return}
+  const el=S.active;if(!el||el.classList.contains('lock')||!document.body.contains(el))return;
+  let v=el.dataset.v||'';
+  if(d==='del')v=v.slice(0,-1);else if(v.length<3)v=(v==='0'?'':v)+d;
+  el.dataset.v=v;el.textContent=v;el.classList.remove('ok','bad');
+}
+document.addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Tab'){e.preventDefault();key('tab')}else if(e.key==='Enter')key('ok')});
+const LAST=CH.length-1;
+function home(){
+  S.check=null;S.active=null;
+  const cont=findContinue();
+  app.innerHTML=`<header><div class="hbtn" style="display:flex;align-items:center;justify-content:center">🧮</div><div class="htitle"><small>Mathematik · Klasse 6</small><b>Verbindung der Grundrechenarten</b></div></header>
+  <main class="stage"><section class="content"><div class="inner">
+    <div class="hero"><div><h1>Brüche: alle Rechenarten</h1><p>Plus, minus, mal und geteilt in einer Aufgabe – lerne, in welcher Reihenfolge du rechnest.</p></div>
+      <button class="btn" id="go">${cont?'Weitermachen ›':'Los geht’s ›'}</button></div>
+    <div class="tiles">${CH.map((c,i)=>{const n=c.pages.filter((_,k)=>P.done[i+'_'+k]).length;
+      const st=i===LAST?`<span class="stars">★ ${TR.reduce((s,p)=>s+(P.stars[p.train]||0),0)} / ${totalStars}</span>`:`<small>${n} von ${c.pages.length} Seiten</small>`;
+      return `<button class="tile" data-c="${i}"><span class="ico">${c.ico}</span><small>Kapitel ${i+1}</small><b>${c.t}</b><span class="muted">${c.d}</span>${st}<div class="prog"><i style="width:${Math.round(n/c.pages.length*100)}%"></i></div></button>`}).join('')}</div>
+    <div style="text-align:center"><button class="btn sec" id="reset" style="font-size:1rem;min-height:48px">Fortschritt zurücksetzen</button></div>
+  </div></section></main>`;
+  app.querySelector('#go').onclick=()=>cont?show(cont[0],cont[1]):show(0,0);
+  app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>show(+t.dataset.c,0));
+  const r=app.querySelector('#reset');r.onclick=()=>{if(r.dataset.c){P={done:{},stars:{}};save();home()}else{r.dataset.c=1;r.textContent='Wirklich alles löschen? Nochmal tippen!';r.style.color='var(--bad)';r.style.borderColor='var(--bad)'}};
+}
+function findContinue(){for(let i=0;i<CH.length;i++)for(let k=0;k<CH[i].pages.length;k++)if(!P.done[i+'_'+k])return(i||k)?[i,k]:null;return null}
+function show(ci,pi){
+  S.ci=ci;S.pi=pi;S.check=null;S.active=null;
+  const ch=CH[ci],pg=ch.pages[pi],kk=ci+'_'+pi;S.unlocked=!!P.done[kk];
+  app.innerHTML=`<header><button class="hbtn" id="home" aria-label="Übersicht">☰</button>
+    <div class="htitle"><small>${ch.ico} Kapitel ${ci+1}: ${ch.t}</small><b>${pg.title}</b></div>
+    <div class="dots">${ch.pages.map((_,i)=>`<i class="${i===pi?'cur':''} ${P.done[ci+'_'+i]?'done':''}"></i>`).join('')}</div></header>
+  <main class="stage"><section class="content" id="content"><div class="inner">${pg.render()}</div></section>
+  ${pg.pad?`<aside class="pad"><div class="numpad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join('')}<button data-d="del" class="fn" aria-label="Löschen">⌫</button><button data-d="0">0</button><button data-d="tab" class="fn" aria-label="Nächstes Feld">⇥</button></div><div class="padhint">Tippe auf ein Feld, um es auszuwählen. ⇥ springt zum nächsten Feld.</div><button class="check" data-d="ok">Prüfen ✓</button></aside>`:''}
+  </main>
+  <footer><button class="nav" id="back">‹ Zurück</button><button class="nav pri ${S.unlocked?'':'locked'}" id="next">${isLast()?'Fertig ✓':'Weiter ›'}</button></footer>`;
+  const root=app.querySelector('#content');
+  const api={
+    fb(h,t){const f=root.querySelector('#fb');if(!f)return;f.className='fb '+(t||'');f.innerHTML=h;if(h)setTimeout(()=>f.scrollIntoView({behavior:'smooth',block:'nearest'}),30)},
+    unlock(){S.unlocked=true;P.done[kk]=true;save();app.querySelector('#next').classList.remove('locked');const d=app.querySelectorAll('.dots i')[pi];d&&d.classList.add('done')},
+    setCheck(fn){S.check=fn},check(){S.check&&S.check()},focusFirst
+  };
+  root.addEventListener('pointerdown',e=>{const s=e.target.closest('.slot');if(s&&!s.classList.contains('lock'))setActive(s)});
+  const pad=app.querySelector('.pad');
+  if(pad)pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.d)});
+  app.querySelector('#home').onclick=home;
+  app.querySelector('#back').onclick=()=>{if(pi>0)show(ci,pi-1);else if(ci>0)show(ci-1,CH[ci-1].pages.length-1);else home()};
+  app.querySelector('#next').onclick=()=>{
+    if(!S.unlocked){api.fb(pg.pad?'Löse zuerst die Aufgaben und tippe auf <b>Prüfen ✓</b>.':'Bearbeite zuerst diese Seite.','warn');return}
+    if(pi<ch.pages.length-1)show(ci,pi+1);else if(ci<CH.length-1)show(ci+1,0);else{burst('🏆');home()}};
+  pg.init&&pg.init(root,api);
+}
+function isLast(){return S.ci===CH.length-1&&S.pi===CH[S.ci].pages.length-1}
+home();
+</script>
+</body>
+</html>
